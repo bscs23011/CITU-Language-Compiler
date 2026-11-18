@@ -1,0 +1,14 @@
+shuru kholo
+    adad marks;
+    likho("Enter marks: ");
+    parho(marks);
+
+    agar (marks < 0 ya marks > 100) kholo
+        likho("Invalid marks\n");
+    bnd kro warna agar (marks >= 50) kholo
+        likho("Pass\n");
+    bnd kro warna kholo
+        likho("Fail\n");
+    bnd kro
+    khatam;
+bnd kro

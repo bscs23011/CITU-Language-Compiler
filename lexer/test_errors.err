@@ -1,0 +1,6 @@
+line 2: invalid character '@'
+line 2: bad number '2.' (digit expected after '.')
+line 3: unclosed string literal
+line 4: empty character literal
+line 5: 'bnd' must be followed by 'kro'
+line 6: unclosed comment

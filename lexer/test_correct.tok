@@ -1,0 +1,58 @@
+1   SHURU        shuru
+1   KHOLO        kholo
+2   ADAD         adad
+2   ID           marks
+2   SEMICOLON    ;
+3   LIKHO        likho
+3   LPAREN       (
+3   STRING_LIT   "Enter marks: "
+3   RPAREN       )
+3   SEMICOLON    ;
+4   PARHO        parho
+4   LPAREN       (
+4   ID           marks
+4   RPAREN       )
+4   SEMICOLON    ;
+6   AGAR         agar
+6   LPAREN       (
+6   ID           marks
+6   LT           <
+6   INT_LIT      0
+6   YA           ya
+6   ID           marks
+6   GT           >
+6   INT_LIT      100
+6   RPAREN       )
+6   KHOLO        kholo
+7   LIKHO        likho
+7   LPAREN       (
+7   STRING_LIT   "Invalid marks\n"
+7   RPAREN       )
+7   SEMICOLON    ;
+8   BND_KRO      bnd kro
+8   WARNA        warna
+8   AGAR         agar
+8   LPAREN       (
+8   ID           marks
+8   GE           >=
+8   INT_LIT      50
+8   RPAREN       )
+8   KHOLO        kholo
+9   LIKHO        likho
+9   LPAREN       (
+9   STRING_LIT   "Pass\n"
+9   RPAREN       )
+9   SEMICOLON    ;
+10  BND_KRO      bnd kro
+10  WARNA        warna
+10  KHOLO        kholo
+11  LIKHO        likho
+11  LPAREN       (
+11  STRING_LIT   "Fail\n"
+11  RPAREN       )
+11  SEMICOLON    ;
+12  BND_KRO      bnd kro
+13  KHATAM       khatam
+13  SEMICOLON    ;
+14  BND_KRO      bnd kro
+15  EOF          

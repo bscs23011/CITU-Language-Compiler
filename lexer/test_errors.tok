@@ -1,0 +1,14 @@
+1   SHURU        shuru
+1   KHOLO        kholo
+2   ADAD         adad
+2   ID           x
+2   ASSIGN       =
+2   INT_LIT      5
+2   SEMICOLON    ;
+3   LIKHO        likho
+3   LPAREN       (
+4   HARF         harf
+4   ID           c
+4   ASSIGN       =
+4   SEMICOLON    ;
+8   EOF          

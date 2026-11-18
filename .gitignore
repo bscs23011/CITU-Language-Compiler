@@ -1,0 +1,27 @@
+# Compiled executables
+*.exe
+*.out
+*.app
+
+# Build directories
+build/
+dist/
+bin/
+obj/
+
+# Object and library files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+
+# Debug files
+*.dSYM/
+*.pdb
+*.ilk
+
+# VS Code user settings
+.vscode/*.code-workspace
+

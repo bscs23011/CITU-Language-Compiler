@@ -1,0 +1,31 @@
+Program
+  MainBlock
+    VarDecl adad marks
+    Print
+      StringLit "Enter marks: "
+    Input
+      Id marks
+    If
+      BinaryOp ya
+        BinaryOp <
+          Id marks
+          IntLit 0
+        BinaryOp >
+          Id marks
+          IntLit 100
+      Block
+        Print
+          StringLit "Invalid marks\n"
+      Else
+        If
+          BinaryOp >=
+            Id marks
+            IntLit 50
+          Block
+            Print
+              StringLit "Pass\n"
+          Else
+            Block
+              Print
+                StringLit "Fail\n"
+    Exit

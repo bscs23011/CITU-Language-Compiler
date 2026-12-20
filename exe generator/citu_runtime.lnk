@@ -1,0 +1,10 @@
+MODULE citu_runtime
+SOURCE citu_runtime.cpp
+DEFINE Value
+DEFINE citu_print
+DEFINE citu_read
+DEFINE citu_truth
+DEFINE citu_and
+DEFINE citu_or
+DEFINE citu_not
+DEFINE citu_exit

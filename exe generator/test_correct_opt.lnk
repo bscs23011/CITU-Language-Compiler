@@ -1,0 +1,9 @@
+MODULE test_correct_opt
+SOURCE test_correct_opt_gen.cpp
+DEFINE main
+NEED Value
+NEED citu_exit
+NEED citu_or
+NEED citu_print
+NEED citu_read
+NEED citu_truth

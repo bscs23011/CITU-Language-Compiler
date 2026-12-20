@@ -1,0 +1,19 @@
+LINK MAP for test_correct_opt.exe
+
+MODULES
+  test_correct_opttest_correct_opt_gen.cpp-> test_correct_opt.o
+  citu_runtime    citu_runtime.cpp      -> citu_runtime.o
+
+SYMBOLS
+  NAME              DEFINED IN      USED BY
+  Value             citu_runtime    test_correct_opt
+  citu_and          citu_runtime    -
+  citu_exit         citu_runtime    test_correct_opt
+  citu_not          citu_runtime    -
+  citu_or           citu_runtime    test_correct_opt
+  citu_print        citu_runtime    test_correct_opt
+  citu_read         citu_runtime    test_correct_opt
+  citu_truth        citu_runtime    test_correct_opt
+  main              test_correct_opt-
+
+ENTRY POINT  main

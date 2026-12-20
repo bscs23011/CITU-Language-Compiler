@@ -1,12 +1,3 @@
-// Citu Semantic Analyzer
-// Reads the AST made by the parser, builds the symbol table and checks
-// that the program makes sense (declarations, scopes, types, ...).
-//
-// Usage:   semantic program.citu
-// Input:   program.ast  (made by the parser)
-// Output:  program.sym  (symbol table)
-//          program.err  (semantic errors, if any)
-
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -17,48 +8,40 @@
 #include <cstdlib>
 using namespace std;
 
-// ---------------- Data structures ----------------
-
-// One node of the AST (same as in the parser)
 struct Node {
-    string type;              // e.g. VarDecl, If, BinaryOp
-    string value;             // e.g. "adad sum", "+", "marks"
+    string type;
+    string value;
     int line;
     vector<Node*> children;
 };
 
-// One entry of the symbol table (Section 3.2 of the document)
 struct Symbol {
     string name;
-    string kind;              // variable, constant, parameter, function, class, field, method
-    string type;              // adad, ashariya, harf, lafz, sachai, khali or a class name
-    int scope;                // 0 = global, 1 = inside the first block, ...
-    int line;                 // line where it was declared
-    vector<string> params;    // functions and methods only: the parameter types
+    string kind;
+    string type;
+    int scope;
+    int line;
+    vector<string> params;
 };
 
-// The members of one class
 struct ClassInfo {
     map<string, Symbol> fields;
     map<string, Symbol> methods;
 };
 
-vector< map<string, Symbol> > scopes;   // stack of scopes, scopes[0] = global
-vector<Symbol> allSymbols;              // every symbol declared, for the .sym file
-map<string, ClassInfo> classes;         // class name -> its members
+vector< map<string, Symbol> > scopes;
+vector<Symbol> allSymbols;
+map<string, ClassInfo> classes;
 vector<string> errors;
 
-string currentReturnType = "";          // return type of the function being checked ("" = not in a function)
-int loopDepth = 0;                      // how many loops we are inside
-int switchDepth = 0;                    // how many chuno we are inside
-
-// ---------------- Helper functions ----------------
+string currentReturnType = "";
+int loopDepth = 0;
+int switchDepth = 0;
 
 void semanticError(int line, string message) {
     errors.push_back("[SEMANTIC] line " + to_string(line) + ": " + message);
 }
 
-// "adad sum"  ->  type = "adad", name = "sum"
 void splitTypeAndName(string value, string& type, string& name) {
     size_t space = value.find(' ');
     type = value.substr(0, space);
@@ -78,18 +61,15 @@ bool isNumber(string t) {
     return t == "adad" || t == "ashariya";
 }
 
-// Can a value of type 'value' be stored in a variable of type 'target'?
 bool canAssign(string target, string value) {
     if (target == "error" || value == "error")
-        return true;                  // an error was already reported, don't report again
+        return true;
     if (target == value)
         return true;
     if (target == "ashariya" && value == "adad")
-        return true;                  // a whole number can go into a float
+        return true;
     return false;
 }
-
-// ---------------- Symbol table ----------------
 
 void openScope() {
     scopes.push_back(map<string, Symbol>());
@@ -103,8 +83,6 @@ int currentScope() {
     return scopes.size() - 1;
 }
 
-// Add a name to the current scope.
-// Rule: a name cannot be declared twice in the same scope.
 void declare(string name, string kind, string type, int line, vector<string> params = {}) {
     if (scopes.back().count(name)) {
         int firstLine = scopes.back()[name].line;
@@ -124,8 +102,6 @@ void declare(string name, string kind, string type, int line, vector<string> par
     allSymbols.push_back(s);
 }
 
-// Find a name: search from the innermost scope out to the global scope.
-// Returns nullptr if the name is not declared anywhere.
 Symbol* lookup(string name) {
     for (int i = scopes.size() - 1; i >= 0; i--) {
         if (scopes[i].count(name))
@@ -134,7 +110,6 @@ Symbol* lookup(string name) {
     return nullptr;
 }
 
-// The parameter types of a function, read from its Params node
 vector<string> getParamTypes(Node* params) {
     vector<string> types;
     for (Node* p : params->children) {
@@ -145,14 +120,8 @@ vector<string> getParamTypes(Node* params) {
     return types;
 }
 
-// ---------------- Expressions ----------------
-// typeOf() checks an expression and returns its type.
-// It returns "error" when something is wrong, so the same mistake
-// is not reported again by the expression around it.
-
 string typeOf(Node* n);
 
-// The target of =, ++, -- or parho must be something that can change
 void checkCanChange(Node* target) {
     if (target->type == "Id") {
         Symbol* s = lookup(target->value);
@@ -164,8 +133,6 @@ void checkCanChange(Node* target) {
     }
 }
 
-// Check the arguments of a call against the parameter types.
-// firstArg = index of the first argument among the node's children.
 void checkArguments(Node* call, int firstArg, string name, vector<string> params) {
     int given = call->children.size() - firstArg;
 
@@ -173,7 +140,7 @@ void checkArguments(Node* call, int firstArg, string name, vector<string> params
         semanticError(call->line, "'" + name + "' needs " + to_string(params.size()) +
                       " argument(s) but " + to_string(given) + " given");
         for (int i = firstArg; i < (int)call->children.size(); i++)
-            typeOf(call->children[i]);           // still check the arguments themselves
+            typeOf(call->children[i]);
         return;
     }
 
@@ -185,7 +152,6 @@ void checkArguments(Node* call, int firstArg, string name, vector<string> params
     }
 }
 
-// Type of a BinaryOp node, e.g.  a + b,  x < 10,  p aur q
 string typeOfBinary(Node* n) {
     string op = n->value;
     string left = typeOf(n->children[0]);
@@ -195,12 +161,12 @@ string typeOfBinary(Node* n) {
         return "error";
 
     if (op == "+" && left == "lafz" && right == "lafz")
-        return "lafz";                                       // joining two strings
+        return "lafz";
 
     if (op == "+" || op == "-" || op == "*" || op == "/") {
         if (isNumber(left) && isNumber(right)) {
             if (left == "ashariya" || right == "ashariya")
-                return "ashariya";                           // adad + ashariya = ashariya
+                return "ashariya";
             return "adad";
         }
     }
@@ -225,7 +191,6 @@ string typeOfBinary(Node* n) {
     return "error";
 }
 
-// Type of a UnaryOp or PostfixOp node, e.g.  nahi x,  -5,  i++
 string typeOfUnary(Node* n) {
     string op = n->value;
     Node* inner = n->children[0];
@@ -248,7 +213,6 @@ string typeOfUnary(Node* n) {
         return "error";
     }
 
-    // ++ and --
     checkCanChange(inner);
     if (isNumber(t))
         return t;
@@ -265,7 +229,6 @@ string typeOf(Node* n) {
     if (t == "StringLit") return "lafz";
     if (t == "BoolLit")   return "sachai";
 
-    // a variable name
     if (t == "Id") {
         Symbol* s = lookup(n->value);
         if (s == nullptr) {
@@ -285,7 +248,6 @@ string typeOf(Node* n) {
     if (t == "UnaryOp" || t == "PostfixOp")
         return typeOfUnary(n);
 
-    // x = value
     if (t == "Assign") {
         string target = typeOf(n->children[0]);
         string value = typeOf(n->children[1]);
@@ -295,7 +257,6 @@ string typeOf(Node* n) {
         return target;
     }
 
-    // name(arguments)
     if (t == "Call") {
         Symbol* s = lookup(n->value);
         if (s == nullptr || (s->kind != "function" && s->kind != "method")) {
@@ -307,12 +268,11 @@ string typeOf(Node* n) {
                 typeOf(arg);
             return "error";
         }
-        Symbol func = *s;                        // copy it before checking the arguments
+        Symbol func = *s;
         checkArguments(n, 0, func.name, func.params);
         return func.type;
     }
 
-    // object.field
     if (t == "Member") {
         string objType = typeOf(n->children[0]);
         if (objType == "error")
@@ -331,7 +291,6 @@ string typeOf(Node* n) {
         return "error";
     }
 
-    // object.method(arguments)   (children[0] = the object, the rest = arguments)
     if (t == "MethodCall") {
         string objType = typeOf(n->children[0]);
         if (objType != "error" && !classes.count(objType))
@@ -355,11 +314,8 @@ string typeOf(Node* n) {
     return "error";
 }
 
-// ---------------- Statements ----------------
-
 void checkStatement(Node* n);
 
-// kholo ... bnd kro  opens a new scope
 void checkBlock(Node* block) {
     openScope();
     for (Node* s : block->children)
@@ -367,14 +323,12 @@ void checkBlock(Node* block) {
     closeScope();
 }
 
-// Conditions of agar, jab tak, har and karo...jab tak must be sachai
 void checkCondition(Node* cond, string keyword) {
     string t = typeOf(cond);
     if (t != "sachai" && t != "error")
         semanticError(cond->line, "condition of '" + keyword + "' must be sachai, found " + t);
 }
 
-// VarDecl "adad sum" or ConstDecl "adad SECRET", with an optional value as child
 void checkDeclaration(Node* n, string kind) {
     string type, name;
     splitTypeAndName(n->value, type, name);
@@ -384,7 +338,6 @@ void checkDeclaration(Node* n, string kind) {
         type = "error";
     }
 
-    // check the value BEFORE declaring, so "adad x = x;" is an error
     if (!n->children.empty()) {
         string valueType = typeOf(n->children[0]);
         if (!canAssign(type, valueType))
@@ -394,9 +347,8 @@ void checkDeclaration(Node* n, string kind) {
     declare(name, kind, type, n->line);
 }
 
-// har ( start ; condition ; update ) body
 void checkFor(Node* n) {
-    openScope();                              // the loop variable lives only in the loop
+    openScope();
 
     Node* start = n->children[0];
     Node* cond = n->children[1];
@@ -421,7 +373,6 @@ void checkFor(Node* n) {
     closeScope();
 }
 
-// chuno (value) kholo  soorat ...: ...  baqi: ...  bnd kro
 void checkSwitch(Node* n) {
     string t = typeOf(n->children[0]);
     if (t != "adad" && t != "harf" && t != "error") {
@@ -429,12 +380,12 @@ void checkSwitch(Node* n) {
         t = "error";
     }
 
-    set<string> seen;                         // soorat values already used
+    set<string> seen;
     switchDepth++;
     openScope();
 
     for (int i = 1; i < (int)n->children.size(); i++) {
-        Node* part = n->children[i];          // a Case or the Default
+        Node* part = n->children[i];
 
         if (part->type == "Case") {
             string caseType = (part->value[0] == '\'') ? "harf" : "adad";
@@ -453,7 +404,6 @@ void checkSwitch(Node* n) {
     switchDepth--;
 }
 
-// wapis [value]
 void checkReturn(Node* n) {
     if (currentReturnType == "") {
         semanticError(n->line, "'wapis' can only be used inside a function (use 'khatam' to end the program)");
@@ -491,7 +441,7 @@ void checkStatement(Node* n) {
     else if (t == "If") {
         checkCondition(n->children[0], "agar");
         checkBlock(n->children[1]);
-        if (n->children.size() > 2)                       // Else part: another If or a Block
+        if (n->children.size() > 2)
             checkStatement(n->children[2]->children[0]);
     }
     else if (t == "While") {
@@ -534,16 +484,13 @@ void checkStatement(Node* n) {
             semanticError(n->line, "'aagay' can only be used inside a loop");
     }
     else if (t == "Exit") {
-        // khatam; nothing to check
+
     }
     else {
-        typeOf(n);                                        // expression statement, e.g. x = 5;
+        typeOf(n);
     }
 }
 
-// ---------------- Functions and classes ----------------
-
-// Is there a 'wapis' anywhere inside this node?
 bool hasReturn(Node* n) {
     if (n->type == "Return")
         return true;
@@ -554,8 +501,6 @@ bool hasReturn(Node* n) {
     return false;
 }
 
-// Check the parameters and body of a function or method.
-// Parameters and the body share one scope, like in C++.
 void checkFunctionBody(Node* func, string returnType, string name) {
     Node* params = func->children[0];
     Node* body = func->children[1];
@@ -582,7 +527,6 @@ void checkFunctionBody(Node* func, string returnType, string name) {
     closeScope();
 }
 
-// kaam adad add(adad a, adad b) kholo ... bnd kro
 void checkFunction(Node* n) {
     string returnType, name;
     splitTypeAndName(n->value, returnType, name);
@@ -592,18 +536,15 @@ void checkFunction(Node* n) {
         returnType = "error";
     }
 
-    // declared BEFORE its body is checked, so a function can call itself
     declare(name, "function", returnType, n->line, getParamTypes(n->children[0]));
     checkFunctionBody(n, returnType, name);
 }
 
-// jamaat Rectangle kholo  (fields and methods)  bnd kro;
 void checkClass(Node* n) {
     string className = n->value;
     declare(className, "class", className, n->line);
     classes[className] = ClassInfo();
 
-    // Step 1: collect the fields and method headers
     for (Node* m : n->children) {
         string type, name;
         splitTypeAndName(m->value, type, name);
@@ -645,7 +586,6 @@ void checkClass(Node* n) {
         allSymbols.push_back(s);
     }
 
-    // Step 2: check each method; inside it, fields and methods are visible by name
     for (Node* m : n->children) {
         if (m->type != "Function")
             continue;
@@ -664,9 +604,8 @@ void checkClass(Node* n) {
     }
 }
 
-// Program: constants, functions and classes, then the main block
 void checkProgram(Node* root) {
-    openScope();                                         // global scope (scope 0)
+    openScope();
 
     for (Node* part : root->children) {
         if (part->type == "ConstDecl")
@@ -682,10 +621,6 @@ void checkProgram(Node* root) {
     closeScope();
 }
 
-// ---------------- Reading the .ast file ----------------
-// Each line looks like:   "    VarDecl adad marks  (line 2)"
-// 2 spaces of indentation = one level deeper in the tree.
-
 Node* readAst(string fileName) {
     ifstream file(fileName);
     if (!file) {
@@ -694,7 +629,7 @@ Node* readAst(string fileName) {
     }
 
     Node* root = nullptr;
-    vector<Node*> path;                // path[d] = the latest node at depth d
+    vector<Node*> path;
     string row;
 
     while (getline(file, row)) {
@@ -710,14 +645,12 @@ Node* readAst(string fileName) {
         Node* n = new Node;
         n->line = 0;
 
-        // take the "(line N)" off the end
         size_t mark = text.rfind("  (line ");
         if (mark != string::npos) {
             n->line = stoi(text.substr(mark + 8));
             text = text.substr(0, mark);
         }
 
-        // first word = type, the rest = value
         size_t space = text.find(' ');
         if (space == string::npos) {
             n->type = text;
@@ -737,9 +670,6 @@ Node* readAst(string fileName) {
     }
     return root;
 }
-
-// ---------------- Writing the .sym file ----------------
-// One symbol per line (Section 4.3):  NAME  KIND  TYPE  SCOPE  LINE  PARAMS
 
 void writeSymbols(string fileName) {
     ofstream out(fileName);
@@ -761,8 +691,6 @@ void writeSymbols(string fileName) {
     }
 }
 
-// ---------------- Main ----------------
-
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         cout << "Usage: semantic program.citu\n";
@@ -772,7 +700,6 @@ int main(int argc, char* argv[]) {
     string fileName = argv[1];
     string baseName = fileName.substr(0, fileName.rfind('.'));
 
-    // Do not run if the lexer or parser found errors
     ifstream oldErr(baseName + ".err");
     string firstLine;
     if (oldErr && getline(oldErr, firstLine) &&
